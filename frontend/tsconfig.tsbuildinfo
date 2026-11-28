@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/components/demanddashboard.tsx","./src/components/readinesspanel.tsx","./src/components/schemaexplorer.tsx","./src/components/voicesandbox.tsx","./src/data/foundationdata.ts","./src/types/reqvia.ts"],"version":"5.6.3"}
