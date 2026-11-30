@@ -17,3 +17,15 @@ def test_common_product_aliases_normalize_to_same_label():
 def test_unrecognized_request_is_flagged_for_review():
     result = extract_product_preview("something unusual please")
     assert result.extraction_confidence < 0.70
+
+
+def test_extracts_customer_count_without_confusing_pack_size():
+    result = extract_product_preview("3 customers asked for Amul butter, 500 g pack")
+    assert result.customer_count == 3
+    assert result.quantity == 1
+    assert result.pack_size == "500g"
+
+
+def test_customer_count_defaults_to_one():
+    result = extract_product_preview("Amul butter 500 g pack")
+    assert result.customer_count == 1
