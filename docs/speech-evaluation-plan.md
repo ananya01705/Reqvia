@@ -1,53 +1,34 @@
-# Reqvia — Multilingual Speech Architecture & Evaluation Plan
+# Speech provider evaluation
 
-## 1. Design Goals
+Reqvia has server-side adapters for Sarvam Saaras v4 and Groq Whisper, plus browser speech recognition and manual entry fallbacks.
 
-Kirana stores operate in noisy environments with **code-mixed speech** (e.g., Hinglish: *"Bhaiya Aashirvaad atta 5 kilo hai kya?"*, Kanglish: *"Ondu Nandini half-litre packet kodi"*). No single speech provider is guaranteed to be best or cheapest across all languages.
+## Current integration details
+- **Sarvam:** `POST https://api.sarvam.ai/speech-to-text`, model `saaras:v4`, mode `codemix`, header `api-subscription-key`. Saaras v4 supports native transcription, translation, verbatim, transliteration and code-mixed output. The synchronous REST API is for short clips (under 30 seconds).
+- **Groq:** `POST https://api.groq.com/openai/v1/audio/transcriptions`, default model `whisper-large-v3-turbo`, bearer API key. Available Whisper model choices and language support can change; verify against current provider documentation.
+- **Browser:** Web Speech API where supported by the browser/device. This is a convenience fallback, not a uniform cross-browser guarantee.
+- **Manual:** Always available and does not require an external provider.
 
-Therefore, Reqvia uses a **Provider-Independent Speech Abstraction** (`backend/app/services/speech_base.py`):
-- The rest of the backend never calls a vendor SDK directly.
-- Every provider implements `SpeechProvider.transcribe(audio_bytes, language_hint)` and returns a unified `TranscriptResult`.
+## Evaluation protocol
+Use the same labelled set for every provider:
+- 10 English Indian-accent clips
+- 10 Hindi clips
+- 10 Kannada clips
+- 10 code-mixed Hindi/English and Kannada/English clips
+- A subset recorded with realistic shop background noise, with consent
 
----
+Record human-verified reference transcripts and calculate:
+1. Word Error Rate (WER) and Character Error Rate (CER)
+2. Exact brand/product-name accuracy
+3. Pack-size and quantity extraction accuracy
+4. Median and p95 end-to-end latency
+5. Empty/failure rate
+6. Actual cost per 1,000 short clips using the provider account's current pricing
 
-## 2. Candidate Providers to Evaluate
+Do not claim one provider is more accurate until the same labelled clips have been evaluated. Language probability returned by Sarvam is a language-identification confidence, not necessarily transcript correctness. Groq adapter uses a conservative review flag because the endpoint response does not provide a directly comparable calibrated transcript-confidence score.
 
-| Dimension | OpenAI Whisper | AI4Bharat (IndicWhisper / Conformer) | Bhashini (Govt. of India ULCA) |
-| :--- | :--- | :--- | :--- |
-| **Language Coverage** | Strong English & Hindi; Kannada support exists but needs accuracy verification | Purpose-built for Indian languages (Hindi, Kannada, Tamil, Telugu, Malayalam) | Built for 22 scheduled Indian languages including Hindi, Kannada, Tamil, Telugu, Malayalam |
-| **Code-Mixing** | Generally handles English+Hindi well; mixed South Indian + English brands must be tested | Designed for Indian accents; brand-name English mixing needs testing | Varies by pipeline model selected on ULCA |
-| **Pricing / Cost** | Hosted API is paid per minute; self-hosted open-weights require GPU/CPU | Open-source models (free weights), but requires self-hosting (GPU/CPU) or HF inference | Free/subsidized tier via Bhashini developer registration (rate limits & approval apply) |
-| **Deployment** | Easiest via API; heavy to self-host | Requires Python ML hosting (heavy RAM/GPU) | REST API call (lightweight backend, depends on external uptime) |
-
-> **Important:** Do **not** integrate multiple paid speech APIs at once. Evaluate on sample clips first and pick one primary + one fallback (e.g., manual text entry).
-
----
-
-## 3. Architectural Safeguards
-
-1. **Language Detection:** Record `detected_language` (`en`, `hi`, `kn`, `mixed`, `unknown`) alongside `language_hint`.
-2. **Mixed-Language Speech:** Never force strict single-language stripping; preserve Latin + Devanagari/Kannada script or transliterated brand names in `original_transcript`.
-3. **Original Transcript Preservation:** `customer_requests.original_transcript` is immutable.
-4. **Manual Transcript Correction:** Shopkeepers can edit the transcript inline, stored in `corrected_transcript` so we can measure Word Error Rate (WER) improvements over time.
-5. **Confidence & Uncertainty Handling:** Every result includes `stt_confidence` (`0.0`–`1.0`). Below `0.70`, `needs_review` is automatically set to `true` and highlighted in the UI.
-6. **Provider Errors & Outages:** If a provider times out or returns HTTP 5xx, the API returns a structured fallback state (`provider_unavailable`) prompting quick manual text entry so the shopkeeper never loses a customer request.
-
----
-
-## 4. Provider Evaluation Plan (Same Sample Recordings)
-
-Before choosing a production STT provider, run the **same 15–30 real/simulated recordings** through each candidate:
-
-### Sample Set Matrix
-- **5 English (Indian accent):** e.g., *"Do you have Amul Taaza 1 litre tetra pack?"*
-- **5 Hindi:** e.g., *"भैया 5 किलो आशीर्वाद आटा मिलेगा क्या?"*
-- **5 Kannada:** e.g., *"ನಂದಿನಿ ಹಾಲು ಅರ್ಧ ಲೀಟರ್ ಪ್ಯಾಕೆಟ್ ಇದೆಯಾ?"*
-- **5–10 Code-Mixed (Hinglish / Kanglish):** e.g., *"Maggi 12 rupees wala pack aur Bru instant coffee chahiye"*
-- **Background noise variants:** Fan noise, street traffic, counter chatter.
-
-### Metrics to Record
-1. **Product-Name Accuracy (%):** Did the transcript preserve the exact brand/item name? (More important than grammar!)
-2. **WER / CER:** Standard Word/Character Error Rate against human ground truth.
-3. **Median & p95 Latency (ms):** Must feel responsive (< 2.5s for short 5s clips).
-4. **Failure Rate:** Timeouts, empty transcripts, or wrong script output.
-5. **Estimated Cost per 1,000 Requests:** API fees or server compute cost.
+## Security and privacy
+- Keep API keys in backend environment variables only.
+- Do not commit audio samples containing identifiable people or private customer information.
+- Obtain consent before recording real customers.
+- Reqvia processes audio in memory and does not store uploaded audio in Supabase.
+- Manual transcript correction is preserved separately from the original transcript.
