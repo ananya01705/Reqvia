@@ -134,9 +134,7 @@ WISPRFLOW_ENABLED=true
 WISPRFLOW_MCP_URL=https://api.wisprflow.ai/connect/mcp
 WISPRFLOW_ACCESS_TOKEN=
 ```
-The current scaffold supports an optional bearer token, not OAuth. Do not reuse ChatGPT connector
-credentials or browser tokens. If the service requires OAuth/client authorization, this diagnostic
-cannot complete until an appropriate backend authorization flow is configured.
+The current diagnostic supports an optional generic bearer token only; it does NOT implement OAuth. The 401 response is surfaced as `auth_required=true` and explains the limitation. Do not reuse ChatGPT connector credentials or browser tokens. A working integration requires an OAuth-capable MCP client flow or a supported provider credential.
 
 After backend startup, call GET /api/integrations/wisprflow while authenticated. It reports
 connection status and tool names; it does not execute tools or forward customer transcripts.
