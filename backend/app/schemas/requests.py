@@ -27,7 +27,10 @@ class CustomerRequestResponse(BaseModel):
 class ProcessTranscriptRequest(BaseModel):
     transcript: str = Field(..., min_length=2, max_length=2000)
     quantity: int = Field(default=1, ge=1, le=10000)
-    source: Literal["voice", "manual"] = "voice"
+    source: Literal["voice", "manual"] = "manual"
+    stt_provider: Literal["manual", "browser", "sarvam", "groq"] = "manual"
+    detected_language: str = Field(default="unknown", max_length=32)
+    stt_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
 
 
 class ProcessTranscriptResponse(BaseModel):
