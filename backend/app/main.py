@@ -25,6 +25,8 @@ from app.schemas.requests import (
 from app.services.request_store import insert_customer_request, list_customer_requests
 import httpx
 from app.services.wisprflow_mcp import discover_wisprflow_tools
+from app.services.wisprflow_oauth import begin_oauth, finish_oauth, token_for, disconnect as disconnect_wisprflow
+from fastapi.responses import HTMLResponse
 
 settings = get_settings()
 
@@ -279,3 +281,25 @@ def onboard_store(
 def wisprflow_mcp_status(membership: dict = Depends(get_verified_membership)):
     """Authenticated diagnostic: initialize MCP and discover tools."""
     return discover_wisprflow_tools()
+
+
+@app.get('/api/integrations/wisprflow/oauth/start', tags=['Integrations'])
+def wisprflow_oauth_start(membership: dict = Depends(get_verified_membership)):
+    try: return {'authorization_url': begin_oauth(membership['user_id']), 'expires_in_seconds': 600}
+    except ValueError as exc: raise HTTPException(status_code=503, detail=str(exc))
+
+@app.get('/api/integrations/wisprflow/oauth/callback', tags=['Integrations'], response_class=HTMLResponse)
+def wisprflow_oauth_callback(code: str = '', state: str = '', error: str = ''):
+    if error: return HTMLResponse('<h2>Authorization was not completed.</h2>', status_code=400)
+    if not code or not state: return HTMLResponse('<h2>Missing OAuth callback parameters.</h2>', status_code=400)
+    try: finish_oauth(state, code)
+    except (ValueError, httpx.HTTPError): return HTMLResponse('<h2>Authorization failed. Return to Reqvia and try again.</h2>', status_code=400)
+    return HTMLResponse('<h2>Wispr Flow authorization completed.</h2><p>You may return to Reqvia.</p>')
+
+@app.get('/api/integrations/wisprflow/oauth/status', tags=['Integrations'])
+def wisprflow_oauth_status(membership: dict = Depends(get_verified_membership)):
+    return {'authorized': bool(token_for(membership['user_id'])), 'storage': 'process-memory (experimental; lost on restart)'}
+
+@app.delete('/api/integrations/wisprflow/oauth', tags=['Integrations'])
+def wisprflow_oauth_disconnect(membership: dict = Depends(get_verified_membership)):
+    disconnect_wisprflow(membership['user_id']); return {'disconnected': True}
