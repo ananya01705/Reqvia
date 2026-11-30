@@ -85,6 +85,5 @@ def extract_product_preview(transcript: str) -> ExtractedProduct:
             useful = [w for w in useful if w not in brand_alias.split()]
         canonical = " ".join(([brand] if brand else []) + useful[:3]).strip() or "Unclassified request"
 
-    confidence = 0.90 if product_name and brand else 0.82 if product_name or brand else 0.58
-    return ExtractedProduct(canonical_name=canonical, brand=brand, pack_size=pack_size,
-        quantity=1, category=category, extraction_confidence=confidence)
+    customer_match = re.search(r\"\\b(\\d{1,5})\\s+(?:customers?|people|shoppers?)\\b|\\b(?:customers?|people|shoppers?)\\s+(?:numbering\\s+)?(\\d{1,5})\\b\", lower)\n    customer_count = max(1, min(10000, int(customer_match.group(1) or customer_match.group(2)))) if customer_match else 1\n\n    confidence = 0.90 if product_name and brand else 0.82 if product_name or brand else 0.58\n    return ExtractedProduct(canonical_name=canonical, brand=brand, pack_size=pack_size,
+        quantity=1, customer_count=customer_count, category=category, extraction_confidence=confidence)
