@@ -1,133 +1,90 @@
-"""Foundation product-extraction & sample demand-summary helpers."""
-
+"""Deterministic product extraction with common Indian retail aliases."""
 import re
-from app.schemas.foundation import DemandGroupItem, DemandSummaryResponse, ExtractedProduct
+from app.schemas.foundation import ExtractedProduct
 
-KNOWN_BRANDS = [
-    "Aashirvaad",
-    "Amul",
-    "Nandini",
-    "Maggi",
-    "Bru",
-    "Tata",
-    "Fortune",
-    "Parle",
-    "Britannia",
-    "Surf Excel",
-    "Dove",
+BRAND_ALIASES = {
+    "Aashirvaad": ["aashirvaad", "aashirwad", "ashirwad", "ashirvaad"],
+    "Amul": ["amul"],
+    "Nandini": ["nandini"],
+    "Maggi": ["maggi"],
+    "Bru": ["bru"],
+    "Tata": ["tata"],
+    "Fortune": ["fortune"],
+    "Parle": ["parle"],
+    "Britannia": ["britannia"],
+    "Surf Excel": ["surf excel", "surf"],
+    "Dove": ["dove"],
+}
+PRODUCT_ALIASES = [
+    (["atta", "aata", "wheat flour", "gehun ka atta"], "Wheat flour"),
+    (["milk", "haalu", "doodh"], "Milk"),
+    (["curd", "yogurt", "dahi", "mosaru"], "Curd"),
+    (["toor dal", "arhar dal", "tuvar dal"], "Toor dal"),
+    (["rice", "akki", "chawal"], "Rice"),
+    (["coffee", "kaapi"], "Coffee"),
+    (["tea", "chai"], "Tea"),
+    (["noodles", "noodle"], "Instant noodles"),
+    (["biscuit", "biscuits"], "Biscuits"),
+    (["detergent", "washing powder"], "Detergent"),
+    (["shampoo"], "Shampoo"),
+    (["soap"], "Soap"),
 ]
-
 CATEGORY_RULES = {
-    "Dairy & Beverages": ["milk", "haalu", "taaza", "nandini", "amul", "coffee", "tea", "bru", "curd"],
-    "Staples & Grains": ["atta", "aata", "flour", "rice", "dal", "oil", "fortune", "sugar", "salt"],
+    "Dairy & Beverages": ["milk", "haalu", "doodh", "curd", "dahi", "coffee", "tea", "bru"],
+    "Staples & Grains": ["atta", "aata", "flour", "rice", "akki", "dal", "oil", "sugar", "salt"],
     "Snacks & Instant": ["maggi", "biscuit", "parle", "chips", "noodles", "britannia"],
     "Home & Personal Care": ["soap", "detergent", "surf", "shampoo", "dove", "toothpaste"],
 }
+STOP_WORDS = {"do","you","have","bhaiya","hai","kya","chahiye","milega","ondu","kodi","ideya",
+              "aur","wala","please","give","me","want","need","is","there","any","packet","pack",
+              "ka","ki","ke","ko","a","the","for","rupees","rs","kilo","kg","g","gm","gram","litre","liter","l","ml"}
+
+
+def _find_alias(text: str, aliases: list[str]) -> str | None:
+    for alias in sorted(aliases, key=len, reverse=True):
+        if re.search(r"(?<![a-z])" + re.escape(alias) + r"(?![a-z])", text):
+            return alias
+    return None
 
 
 def extract_product_preview(transcript: str) -> ExtractedProduct:
-    """Lightweight deterministic extractor for foundation testing (no LLM cost)."""
     cleaned = transcript.strip()
-    lower = cleaned.lower()
-
-    brand = next((b for b in KNOWN_BRANDS if b.lower() in lower), None)
+    lower = re.sub(r"\s+", " ", cleaned.lower())
+    brand = None
+    brand_alias = None
+    for canonical, aliases in BRAND_ALIASES.items():
+        found = _find_alias(lower, aliases)
+        if found:
+            brand, brand_alias = canonical, found
+            break
 
     pack_match = re.search(
-        r"(\d+(?:\.\d+)?\s*(?:kg|kilo|g|gm|gram|l|litre|liter|ml|pack|packet|rs|rupees))",
+        r"(\d+(?:\.\d+)?\s*(?:kg|kilo(?:gram)?s?|g|gm|grams?|l|litres?|liters?|ml|packets?|packs?))",
         lower,
     )
-    pack_size = pack_match.group(1) if pack_match else None
+    pack_size = re.sub(r"\s+", "", pack_match.group(1)) if pack_match else None
+
+    product_name = None
+    for aliases, canonical in PRODUCT_ALIASES:
+        if _find_alias(lower, aliases):
+            product_name = canonical
+            break
 
     category = "Grocery & Kirana"
     for cat_name, keywords in CATEGORY_RULES.items():
-        if any(kw in lower for kw in keywords):
+        if any(_find_alias(lower, [kw]) for kw in keywords):
             category = cat_name
             break
 
-    # Build a clean canonical label
-    words = [
-        w for w in re.split(r"\s+", cleaned)
-        if w.lower().strip(".,?!") not in {"do", "you", "have", "bhaiya", "hai", "kya", "chahiye", "milega", "ondu", "kodi", "ideya", "aur", "wala"}
-    ]
-    canonical = " ".join(words[:5]).strip(".,?!") or cleaned[:40]
-    confidence = 0.88 if (brand or pack_size) else 0.68
+    if product_name:
+        canonical = f"{brand} {product_name}" if brand else product_name
+    else:
+        tokens = re.findall(r"[a-zA-Z0-9]+", lower)
+        useful = [w for w in tokens if w not in STOP_WORDS and not re.fullmatch(r"\d+(?:\.\d+)?", w)]
+        if brand_alias:
+            useful = [w for w in useful if w not in brand_alias.split()]
+        canonical = " ".join(([brand] if brand else []) + useful[:3]).strip() or "Unclassified request"
 
-    return ExtractedProduct(
-        canonical_name=canonical,
-        brand=brand,
-        pack_size=pack_size,
-        quantity=1,
-        category=category,
-        extraction_confidence=confidence,
-    )
-
-
-def get_sample_demand_summary() -> DemandSummaryResponse:
-    """Return clearly labeled sample foundation demand data for dashboard preview."""
-    groups = [
-        DemandGroupItem(
-            id="dg-1",
-            product_name="Aashirvaad Select Atta (5 kg)",
-            category="Staples & Grains",
-            request_count=14,
-            top_language="hi / mixed",
-            urgency="high",
-            sample_phrases=[
-                "Bhaiya Aashirvaad atta 5 kilo hai kya?",
-                "5kg wheat flour Aashirvaad chahiye",
-            ],
-        ),
-        DemandGroupItem(
-            id="dg-2",
-            product_name="Nandini GoodLife Milk (500 ml)",
-            category="Dairy & Beverages",
-            request_count=11,
-            top_language="kn / mixed",
-            urgency="high",
-            sample_phrases=[
-                "Ondu Nandini half-litre packet kodi",
-                "Nandini slim milk 500ml ideya?",
-            ],
-        ),
-        DemandGroupItem(
-            id="dg-3",
-            product_name="Tata Sampann Toor Dal (1 kg)",
-            category="Staples & Grains",
-            request_count=8,
-            top_language="en",
-            urgency="medium",
-            sample_phrases=[
-                "Do you have Tata Sampann toor dal 1 kg?",
-                "Tata unpolished toor dal 1 kilo",
-            ],
-        ),
-        DemandGroupItem(
-            id="dg-4",
-            product_name="Bru Instant Coffee (₹10 Sachet)",
-            category="Dairy & Beverages",
-            request_count=6,
-            top_language="mixed",
-            urgency="medium",
-            sample_phrases=[
-                "Bru 10 rupees coffee pack kodi",
-                "Bru instant chota pouch milega?",
-            ],
-        ),
-        DemandGroupItem(
-            id="dg-5",
-            product_name="Surf Excel Matic Liquid (1 L)",
-            category="Home & Personal Care",
-            request_count=4,
-            top_language="en",
-            urgency="low",
-            sample_phrases=[
-                "Surf Excel liquid front load 1 litre",
-            ],
-        ),
-    ]
-    return DemandSummaryResponse(
-        source="sample_foundation_data",
-        store_name="Demo Kirana Store (Foundation Preview)",
-        total_unmet_requests=sum(g.request_count for g in groups),
-        groups=groups,
-    )
+    confidence = 0.90 if product_name and brand else 0.82 if product_name or brand else 0.58
+    return ExtractedProduct(canonical_name=canonical, brand=brand, pack_size=pack_size,
+        quantity=1, category=category, extraction_confidence=confidence)
