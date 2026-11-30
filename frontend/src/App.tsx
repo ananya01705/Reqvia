@@ -24,7 +24,10 @@ function Workspace(){
  const [language,setLanguage]=useState("auto");
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
- const [note,setNote]=useState("");\n const [question,setQuestion]=useState("");\n const [assistantAnswer,setAssistantAnswer]=useState("");\n const [assistantBusy,setAssistantBusy]=useState(false);
+ const [note,setNote]=useState("");
+ const [question,setQuestion]=useState("");
+ const [assistantAnswer,setAssistantAnswer]=useState("");
+ const [assistantBusy,setAssistantBusy]=useState(false);
  const [recording,setRecording]=useState(false);
  const mediaRef=useRef<MediaRecorder|null>(null);
  const speechRecognitionRef=useRef<any>(null);
