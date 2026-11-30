@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.dependencies.auth import get_verified_membership
 from app.main import app
-
+from app.core.config import get_settings
 client = TestClient(app)
 
 
@@ -19,7 +19,7 @@ def test_health_check_returns_ok():
     data = response.json()
     assert data["status"] == "ok"
     assert data["phase"] == "foundation"
-    assert data["active_speech_provider"] == "browser"
+    assert data["active_speech_provider"] == get_settings().speech_provider
     assert data["supabase_connected"] is True
 
 
