@@ -41,7 +41,7 @@ create table if not exists public.products (
 -- The original foundation schema may already have created products without normalized_key.
 alter table public.products add column if not exists normalized_key text;
 update public.products
-set normalized_key = lower(trim(regexp_replace(canonical_name || ' ' || coalesce(pack_size, ''), '\\s+', ' ', 'g')))
+set normalized_key = lower(trim(regexp_replace(canonical_name || ' ' || coalesce(pack_size, ''), '\s+', ' ', 'g')))
 where normalized_key is null;
 alter table public.products alter column normalized_key set not null;
 create unique index if not exists idx_products_store_normalized_key
