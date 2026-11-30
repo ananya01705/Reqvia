@@ -27,7 +27,10 @@ function Workspace(){
  const [note,setNote]=useState("");
  const [question,setQuestion]=useState("");
  const [assistantAnswer,setAssistantAnswer]=useState("");
- const [assistantBusy,setAssistantBusy]=useState(false);\n const [transcriptionProvider,setTranscriptionProvider]=useState<"manual"|"browser"|"sarvam"|"groq">("manual");\n const [detectedLanguage,setDetectedLanguage]=useState("unknown");\n const [speechConfidence,setSpeechConfidence]=useState<number|null>(null);
+ const [assistantBusy,setAssistantBusy]=useState(false);
+ const [transcriptionProvider,setTranscriptionProvider]=useState<"manual"|"browser"|"sarvam"|"groq">("manual");
+ const [detectedLanguage,setDetectedLanguage]=useState("unknown");
+ const [speechConfidence,setSpeechConfidence]=useState<number|null>(null);
  const [recording,setRecording]=useState(false);
  const mediaRef=useRef<MediaRecorder|null>(null);
  const speechRecognitionRef=useRef<any>(null);
@@ -43,7 +46,7 @@ function Workspace(){
   catch(e){setError(e instanceof Error?e.message:"Unable to load demand insights.");}
  },[token]);
  const ping=useCallback(async()=>{try{const r=await fetch(API+"/api/health");if(r.ok){setHealth(await r.json());setOnline(true)}else setOnline(false)}catch{setOnline(false)}},[]);
- useEffect(()=>{refresh();loadDemand();ping();fetch(API+"/api/speech/providers").then(r=>r.ok?r.json():[]).then(setProviders).catch(()=>{});},[refresh,loadDemand,ping]);
+ useEffect(()=>{refresh();loadDemand();ping();fetch(API+"/api/speech/providers").then(r=>r.ok?r.json():[]).then((items)=>setProviders(items.filter((item:Provider)=>item.id!=="manual"))).catch(()=>{});},[refresh,loadDemand,ping]);
  async function save(){
   if(text.trim().length<2)return;
   setBusy(true);setError("");setNote("");
