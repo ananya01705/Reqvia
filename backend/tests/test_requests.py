@@ -1,5 +1,8 @@
 """Tests for authenticated customer request endpoints."""
 
+from types import SimpleNamespace
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
 
 from app.main import app, list_store_customer_requests
@@ -17,7 +20,12 @@ def fake_membership():
 
 
 def test_requests_require_authentication():
-    response = client.get("/api/requests")
+    with patch(
+        "app.dependencies.auth.get_settings",
+        return_value=SimpleNamespace(supabase_configured=True),
+    ):
+        response = client.get("/api/requests")
+
     assert response.status_code == 401
 
 
@@ -58,12 +66,16 @@ def test_requests_reject_invalid_limit():
 
 
 def test_create_request_requires_authentication():
-    response = client.post(
-        "/api/requests",
-        json={
-            "transcript": "Customer wants rice",
-            "quantity": 2,
-        },
-    )
+    with patch(
+        "app.dependencies.auth.get_settings",
+        return_value=SimpleNamespace(supabase_configured=True),
+    ):
+        response = client.post(
+            "/api/requests",
+            json={
+                "transcript": "Customer wants rice",
+                "quantity": 2,
+            },
+        )
 
     assert response.status_code == 401
