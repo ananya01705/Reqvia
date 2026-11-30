@@ -1,8 +1,8 @@
 """Reqvia FastAPI application entrypoint (Technical Foundation)."""
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-
+from app.services.supabase_client import check_supabase_connection
 from app.core.config import get_settings
 from app.schemas.foundation import (
     DemandSummaryResponse,
@@ -13,6 +13,17 @@ from app.schemas.foundation import (
 )
 from app.services.extraction import extract_product_preview, get_sample_demand_summary
 from app.services.speech_base import get_provider_registry
+from app.dependencies.auth import get_verified_membership, get_verified_identity
+from app.schemas.onboarding import CreateStoreRequest, CreateStoreResponse
+from app.services.onboarding_store import create_store_for_user
+from app.schemas.requests import (
+    CreateCustomerRequest,
+    CustomerRequestResponse,
+    ProcessTranscriptRequest,
+    ProcessTranscriptResponse,
+)
+from app.services.request_store import insert_customer_request, list_customer_requests
+import httpx
 
 settings = get_settings()
 
@@ -33,15 +44,21 @@ app.add_middleware(
 
 @app.get("/api/health", response_model=HealthResponse, tags=["System"])
 def health_check() -> HealthResponse:
+    supabase_connected = check_supabase_connection()
+
     return HealthResponse(
-        status="ok",
+        status=(
+            "degraded"
+            if settings.supabase_configured and not supabase_connected
+            else "ok"
+        ),
         service=settings.app_name,
         environment=settings.app_env,
         version=settings.app_version,
         active_speech_provider=settings.speech_provider,
         supabase_configured=settings.supabase_configured,
+        supabase_connected=supabase_connected,
     )
-
 
 @app.get("/api/speech/providers", response_model=list[SpeechProviderInfo], tags=["Speech"])
 def list_speech_providers() -> list[SpeechProviderInfo]:
@@ -76,3 +93,182 @@ def simulate_speech_pipeline(payload: SimulateTranscriptRequest) -> SimulateTran
 @app.get("/api/demand/summary", response_model=DemandSummaryResponse, tags=["Demand"])
 def demand_summary() -> DemandSummaryResponse:
     return get_sample_demand_summary()
+
+
+@app.post(
+    "/api/requests",
+    response_model=CustomerRequestResponse,
+    status_code=201,
+    tags=["Demand"],
+)
+def create_customer_request(
+    payload: CreateCustomerRequest,
+    membership: dict = Depends(get_verified_membership),
+):
+    """Save a customer request under the authenticated user's store."""
+
+    data = {
+        "store_id": membership["store_id"],
+        "recorded_by": membership["user_id"],
+        "product_id": payload.product_id,
+        "demand_group_id": payload.demand_group_id,
+        "transcript": payload.transcript.strip(),
+        "quantity": payload.quantity,
+        "source": payload.source,
+    }
+
+    try:
+        record = insert_customer_request(data)
+    except httpx.HTTPStatusError as exc:
+        status = exc.response.status_code
+
+        if status in (400, 404, 409):
+            raise HTTPException(
+                status_code=422,
+                detail="Invalid product or demand group for this store.",
+            )
+
+        raise HTTPException(
+            status_code=502,
+            detail="Database request failed.",
+        )
+    except httpx.HTTPError:
+        raise HTTPException(
+            status_code=503,
+            detail="Database service unavailable.",
+        )
+    except RuntimeError:
+        raise HTTPException(
+            status_code=502,
+            detail="Database returned an unexpected response.",
+        )
+
+    return record
+
+
+@app.get(
+    "/api/requests",
+    response_model=list[CustomerRequestResponse],
+    tags=["Demand"],
+)
+def list_store_customer_requests(
+    limit: int = 50,
+    membership: dict = Depends(get_verified_membership),
+):
+    """Retrieve requests belonging only to the authenticated user\'s store."""
+
+    if not 1 <= limit <= 100:
+        raise HTTPException(
+            status_code=422,
+            detail="Limit must be between 1 and 100.",
+        )
+
+    try:
+        return list_customer_requests(
+            store_id=membership["store_id"],
+            limit=limit,
+        )
+    except httpx.HTTPStatusError:
+        raise HTTPException(
+            status_code=502,
+            detail="Database request failed.",
+        )
+    except httpx.HTTPError:
+        raise HTTPException(
+            status_code=503,
+            detail="Database service unavailable.",
+        )
+
+
+@app.post(
+    "/api/requests/process-transcript",
+    response_model=ProcessTranscriptResponse,
+    status_code=201,
+    tags=["Demand"],
+)
+def process_transcript_into_request(
+    payload: ProcessTranscriptRequest,
+    membership: dict = Depends(get_verified_membership),
+):
+    """Extract product information and save the authenticated request."""
+
+    transcript = payload.transcript.strip()
+    extracted = extract_product_preview(transcript)
+
+    data = {
+        "store_id": membership["store_id"],
+        "recorded_by": membership["user_id"],
+        "product_id": None,
+        "demand_group_id": None,
+        "transcript": transcript,
+        "quantity": payload.quantity,
+        "source": payload.source,
+    }
+
+    try:
+        record = insert_customer_request(data)
+    except httpx.HTTPStatusError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Database request failed.",
+        )
+    except httpx.HTTPError:
+        raise HTTPException(
+            status_code=503,
+            detail="Database service unavailable.",
+        )
+    except RuntimeError:
+        raise HTTPException(
+            status_code=502,
+            detail="Database returned an unexpected response.",
+        )
+
+    return ProcessTranscriptResponse(
+        saved_request=record,
+        extracted_product=extracted.canonical_name,
+        category=extracted.category,
+        extraction_confidence=extracted.extraction_confidence,
+        needs_review=extracted.extraction_confidence < 0.70,
+    )
+
+
+@app.post(
+    "/api/onboarding/store",
+    response_model=CreateStoreResponse,
+    status_code=201,
+    tags=["Onboarding"],
+)
+def onboard_store(
+    payload: CreateStoreRequest,
+    identity: dict = Depends(get_verified_identity),
+):
+    """Create a store for the verified user through the database RPC."""
+
+    store_name = payload.store_name.strip()
+
+    if len(store_name) < 2:
+        raise HTTPException(status_code=422, detail="Invalid store name.")
+
+    try:
+        store_id = create_store_for_user(
+            store_name=store_name,
+            access_token=identity["access_token"],
+        )
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code in (400, 409, 422):
+            raise HTTPException(
+                status_code=409,
+                detail="Store onboarding failed. A profile may already exist.",
+            )
+        raise HTTPException(status_code=502, detail="Store creation service failed.")
+    except httpx.HTTPError:
+        raise HTTPException(status_code=503, detail="Store creation service unavailable.")
+    except RuntimeError:
+        raise HTTPException(status_code=502, detail="Unexpected store creation response.")
+
+    return CreateStoreResponse(
+        store_id=store_id,
+        store_name=store_name,
+        role="owner",
+    )
+

@@ -4,6 +4,7 @@ import { DemandDashboard } from "./components/DemandDashboard";
 import { ReadinessPanel } from "./components/ReadinessPanel";
 import { SchemaExplorer } from "./components/SchemaExplorer";
 import { VoiceSandbox } from "./components/VoiceSandbox";
+import { AuthGate } from "./components/AuthGate";
 import { FALLBACK_DEMAND_SUMMARY, FALLBACK_PROVIDERS } from "./data/foundationData";
 import type { DemandSummaryResponse, HealthResponse, SpeechProviderInfo } from "./types/reqvia";
 
@@ -52,7 +53,8 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F7F4EE] text-[#17231E]">
+    <AuthGate>
+      <div className="min-h-screen bg-[#F7F4EE] text-[#17231E]">
       {/* Top Studio Header */}
       <header className="border-b border-[#E4DDD0] bg-white/90 backdrop-blur sticky top-0 z-20">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
@@ -132,6 +134,7 @@ export default function App() {
           />
         )}
       </main>
-    </div>
+      </div>
+    </AuthGate>
   );
 }

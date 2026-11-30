@@ -1,0 +1,38 @@
+"""Schemas for customer request persistence."""
+
+from typing import Literal
+from pydantic import BaseModel, Field
+
+
+class CreateCustomerRequest(BaseModel):
+    transcript: str = Field(..., min_length=2, max_length=2000)
+    quantity: int = Field(default=1, ge=1, le=10000)
+    product_id: str | None = None
+    demand_group_id: str | None = None
+    source: Literal["voice", "manual"] = "voice"
+
+
+class CustomerRequestResponse(BaseModel):
+    id: str
+    store_id: str
+    recorded_by: str
+    product_id: str | None
+    demand_group_id: str | None
+    transcript: str
+    quantity: int
+    source: str
+    created_at: str
+
+
+class ProcessTranscriptRequest(BaseModel):
+    transcript: str = Field(..., min_length=2, max_length=2000)
+    quantity: int = Field(default=1, ge=1, le=10000)
+    source: Literal["voice", "manual"] = "voice"
+
+
+class ProcessTranscriptResponse(BaseModel):
+    saved_request: CustomerRequestResponse
+    extracted_product: str
+    category: str
+    extraction_confidence: float
+    needs_review: bool

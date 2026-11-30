@@ -12,6 +12,7 @@ class HealthResponse(BaseModel):
     active_speech_provider: str
     supabase_configured: bool
     phase: str = "foundation"
+    supabase_connected: bool
 
 
 class SpeechProviderInfo(BaseModel):

@@ -2,19 +2,20 @@
 
 from fastapi.testclient import TestClient
 from app.main import app
-
+from unittest.mock import patch
 client = TestClient(app)
 
 
 def test_health_check_returns_ok():
-    response = client.get("/api/health")
+    with patch("app.main.check_supabase_connection", return_value=True):
+        response = client.get("/api/health")
+
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "ok"
     assert data["phase"] == "foundation"
     assert data["active_speech_provider"] == "mock"
-
-
+    assert data["supabase_connected"] is True
 def test_speech_providers_lists_candidates():
     response = client.get("/api/speech/providers")
     assert response.status_code == 200
