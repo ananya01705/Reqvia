@@ -124,19 +124,17 @@ Reqvia/
 - [ ] **Speech Provider Evaluation (Later Phase):** Run 15–30 sample clips across Whisper, AI4Bharat, and Bhashini.
 - [ ] **Error Handling:** Frontend handles backend-offline and low-confidence transcript states gracefully.
 
-## Wispr Flow MCP diagnostic
-Reqvia adds an authenticated diagnostic endpoint that attempts MCP initialization and lists tools.
-This provides meeting-notes/transcript access only, not access to Wispr Flow dictations.
+## Wispr Flow MCP authorization discovery
 
-In backend/.env set:
+Reqvia provides an authenticated diagnostic that attempts MCP initialization and, on an HTTP 401 challenge, probes protected-resource and authorization-server metadata endpoints. It does not initiate browser OAuth, register a client, acquire/store tokens, execute discovered tools, or forward customer transcripts. This is discovery only; don't claim a live integration until authorization is implemented and verified.
+
+In backend/.env:
 ```env
 WISPRFLOW_ENABLED=true
 WISPRFLOW_MCP_URL=https://api.wisprflow.ai/connect/mcp
 WISPRFLOW_ACCESS_TOKEN=
 ```
-The current scaffold supports an optional bearer token, not OAuth. Do not reuse ChatGPT connector
-credentials or browser tokens. If the service requires OAuth/client authorization, this diagnostic
-cannot complete until an appropriate backend authorization flow is configured.
 
-After backend startup, call GET /api/integrations/wisprflow while authenticated. It reports
-connection status and tool names; it does not execute tools or forward customer transcripts.
+The optional bearer-token setting is for a credential explicitly issued for this backend integration, if supported by the provider. Do not reuse ChatGPT connector credentials or copy browser session tokens. OAuth login and token storage are not implemented in this scaffold.
+
+Call GET /api/integrations/wisprflow while authenticated to view metadata discovery results and status.
