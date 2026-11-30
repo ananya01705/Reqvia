@@ -13,9 +13,9 @@ def test_empty_store_returns_no_data_not_demo_metrics():
 def test_groups_product_variants_and_calculates_recent_counts():
     now = datetime.now(timezone.utc)
     records = [
-        {"transcript": "Amul milk 1 litre", "quantity": 1, "created_at": now.isoformat(),
+        {"transcript": "Amul milk 1 litre", "quantity": 1, "customer_count": 3, "created_at": now.isoformat(),
          "extracted_payload": {"canonical_name": "Amul Milk", "category": "Dairy & Beverages"}},
-        {"transcript": "Amul full cream milk", "quantity": 2, "created_at": (now-timedelta(days=2)).isoformat(),
+        {"transcript": "Amul full cream milk", "quantity": 2, "customer_count": 2, "created_at": (now-timedelta(days=2)).isoformat(),
          "extracted_payload": {"canonical_name": "Amul Milk", "category": "Dairy & Beverages"}},
         {"transcript": "Amul milk", "quantity": 1, "created_at": (now-timedelta(days=10)).isoformat(),
          "extracted_payload": {"canonical_name": "Amul Milk", "category": "Dairy & Beverages"}},
