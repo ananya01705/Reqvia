@@ -10,7 +10,7 @@ def upsert_store_product(store_id: str, extracted: dict) -> str | None:
     if not canonical:
         return None
     pack_size = extracted.get("pack_size")
-    normalized = re.sub(r"\\s+", " ", f"{canonical} {pack_size or ''}".lower()).strip()
+    normalized = re.sub(r"\s+", " ", f"{canonical} {pack_size or ''}".lower()).strip()
     response = httpx.post(
         get_supabase_url("products"),
         headers={**get_supabase_headers(), "Prefer": "resolution=merge-duplicates,return=representation"},
@@ -70,12 +70,13 @@ def list_customer_requests(store_id: str, limit: int = 50) -> list[dict]:
 
 
 def update_customer_request(store_id: str, request_id: str, corrected_transcript: str, extracted_payload: dict, needs_review: bool) -> dict | None:
+    product_id = upsert_store_product(store_id, extracted_payload)
     response = httpx.patch(
         get_supabase_url("customer_requests"),
         headers={**get_supabase_headers(), "Prefer": "return=representation"},
         params={"id": f"eq.{request_id}", "store_id": f"eq.{store_id}"},
         json={"corrected_transcript": corrected_transcript, "transcript": corrected_transcript,
-              "extracted_payload": extracted_payload, "needs_review": needs_review},
+              "extracted_payload": extracted_payload, "needs_review": needs_review, "product_id": product_id},
         timeout=10.0,
     )
     response.raise_for_status()
