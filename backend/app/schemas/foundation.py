@@ -36,6 +36,7 @@ class ExtractedProduct(BaseModel):
     brand: str | None = None
     pack_size: str | None = None
     quantity: int = 1
+    customer_count: int = Field(default=1, ge=1, le=10000)
     category: str = "Grocery & Kirana"
     extraction_confidence: float = Field(..., ge=0.0, le=1.0)
 
