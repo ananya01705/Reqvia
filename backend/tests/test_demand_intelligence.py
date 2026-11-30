@@ -27,6 +27,7 @@ def test_groups_product_variants_and_calculates_recent_counts():
     group = result["groups"][0]
     assert group["request_count"] == 3
     assert group["quantity_total"] == 4
+    assert group["customer_count_total"] == 6
     assert group["recent_7d"] == 2
     assert group["previous_7d"] == 1
     assert group["trend"] == "rising"
