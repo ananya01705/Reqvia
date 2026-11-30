@@ -18,6 +18,7 @@ class DemandInsight(BaseModel):
     category: str
     request_count: int
     quantity_total: int
+    customer_count_total: int = 0
     recent_7d: int
     previous_7d: int
     trend: Literal["rising", "steady", "declining"]
