@@ -15,8 +15,16 @@ def upsert_store_product(store_id: str, extracted: dict) -> str | None:
         get_supabase_url("products"),
         headers={**get_supabase_headers(), "Prefer": "resolution=merge-duplicates,return=representation"},
         params={"on_conflict": "store_id,normalized_key"},
-        json={"store_id": store_id, "canonical_name": canonical, "brand": extracted.get("brand"),
-              "category": extracted.get("category"), "pack_size": pack_size, "normalized_key": normalized},
+       json={
+    "store_id": store_id,
+    "name": canonical,
+    "normalized_name": re.sub(r"\s+", " ", canonical.lower()).strip(),
+    "canonical_name": canonical,
+    "brand": extracted.get("brand"),
+    "category": extracted.get("category"),
+    "pack_size": pack_size,
+    "normalized_key": normalized,
+},
         timeout=10.0,
     )
     response.raise_for_status()

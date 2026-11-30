@@ -4,7 +4,7 @@ import { Store, ArrowRight, Loader2, LogOut } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import type { Session } from "@supabase/supabase-js";
 
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+const API = import.meta.env.VITE_API_BASE_URL || "";
 
 export function AuthGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
