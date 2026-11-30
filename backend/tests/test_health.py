@@ -1,5 +1,6 @@
 """Foundation verification tests for Reqvia FastAPI backend."""
 
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -18,7 +19,7 @@ def test_health_check_returns_ok():
     data = response.json()
     assert data["status"] == "ok"
     assert data["phase"] == "foundation"
-    assert data["active_speech_provider"] == "mock"
+    assert data["active_speech_provider"] == "browser"
     assert data["supabase_connected"] is True
 
 
@@ -55,7 +56,11 @@ def test_simulate_transcript_preserves_original_and_flags_low_confidence():
 
 
 def test_demand_summary_requires_authentication():
-    response = client.get("/api/demand/summary")
+    with patch(
+        "app.dependencies.auth.get_settings",
+        return_value=SimpleNamespace(supabase_configured=True),
+    ):
+        response = client.get("/api/demand/summary")
 
     assert response.status_code == 401
 
