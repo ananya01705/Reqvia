@@ -1,20 +1,26 @@
 """Tests for secure store onboarding."""
 
+from types import SimpleNamespace
+from unittest.mock import patch
+
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.dependencies.auth import get_verified_identity
-from app.services.onboarding_store import create_store_for_user
 
 
 client = TestClient(app)
 
 
 def test_onboarding_requires_authentication():
-    response = client.post(
-        "/api/onboarding/store",
-        json={"store_name": "Test Store"},
-    )
+    with patch(
+        "app.dependencies.auth.get_settings",
+        return_value=SimpleNamespace(supabase_configured=True),
+    ):
+        response = client.post(
+            "/api/onboarding/store",
+            json={"store_name": "Test Store"},
+        )
 
     assert response.status_code == 401
 
