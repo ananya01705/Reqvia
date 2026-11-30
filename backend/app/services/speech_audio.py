@@ -54,7 +54,7 @@ async def transcribe_audio(upload: UploadFile, provider: str, language_hint: str
                 language = payload.get("language_code") or "unknown"
                 confidence = payload.get("language_probability")
                 return {"transcript": transcript, "provider": "sarvam", "detected_language": language,
-                        "confidence": float(confidence) if confidence is not None else 0.75,
+                        "confidence": float(confidence) if confidence is not None else 0.5,
                         "provider_request_id": payload.get("request_id")}
 
             if provider == "groq":
@@ -77,7 +77,7 @@ async def transcribe_audio(upload: UploadFile, provider: str, language_hint: str
                     raise HTTPException(status_code=502, detail="Groq returned an empty transcript.")
                 return {"transcript": transcript, "provider": "groq",
                         "detected_language": payload.get("language") or language_hint,
-                        "confidence": 0.75, "provider_request_id": None}
+                        "confidence": 0.5, "provider_request_id": None}
 
             raise HTTPException(status_code=422, detail="Provider must be 'sarvam' or 'groq'.")
     except HTTPException:
