@@ -20,7 +20,7 @@ function Workspace(){
  const [rows,setRows]=useState<RequestRow[]>([]);
  const [demand,setDemand]=useState<Demand|null>(null);
  const [providers,setProviders]=useState<Provider[]>([]);
- const [provider,setProvider]=useState("sarvam");
+ const [provider,setProvider]=useState("browser");
  const [language,setLanguage]=useState("auto");
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
