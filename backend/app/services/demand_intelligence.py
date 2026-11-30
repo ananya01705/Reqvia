@@ -31,12 +31,12 @@ def build_demand_summary(records: list[dict], store_name: str = "Your store") ->
             stamp = now
         group = groups.setdefault(key, {
             "product_name": name, "category": extracted.get("category", "Uncategorised"),
-            "request_count": 0, "quantity_total": 0, "last_requested_at": stamp,
+            "request_count": 0, "customer_count_total": 0, "quantity_total": 0, "last_requested_at": stamp,
             "recent_count": 0, "previous_count": 0, "needs_review_count": 0,
             "sample_phrases": [], "brand": extracted.get("brand"),
         })
         group["request_count"] += 1
-        group["quantity_total"] += int(row.get("quantity") or 1)
+        group["customer_count_total"] += int(row.get("customer_count") or 1)\n        group["quantity_total"] += int(row.get("quantity") or 1)
         group["last_requested_at"] = max(group["last_requested_at"], stamp)
         if stamp >= now - timedelta(days=7):
             group["recent_count"] += 1
@@ -57,7 +57,7 @@ def build_demand_summary(records: list[dict], store_name: str = "Your store") ->
         output.append({
             "id": key.replace(" ", "-")[:64], "product_name": item["product_name"],
             "category": item["category"], "request_count": item["request_count"],
-            "quantity_total": item["quantity_total"], "recent_7d": recent,
+            "quantity_total": item["quantity_total"], "customer_count_total": item["customer_count_total"], "recent_7d": recent,
             "previous_7d": previous, "trend": trend, "unmet_demand_score": score,
             "urgency": urgency, "needs_review_count": item["needs_review_count"],
             "last_requested_at": last.isoformat(), "sample_phrases": item["sample_phrases"],
