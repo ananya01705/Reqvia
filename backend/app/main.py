@@ -140,9 +140,9 @@ def process_transcript_into_request(payload: ProcessTranscriptRequest, membershi
     extracted = extract_product_preview(transcript)
     data = {"store_id": membership["store_id"], "recorded_by": membership["user_id"],
         "product_id": None, "demand_group_id": None, "transcript": transcript,
-        "quantity": payload.quantity, "source": payload.source, "detected_language": "unknown",
-        "stt_provider": "browser" if payload.source == "voice" else "manual",
-        "needs_review": extracted.extraction_confidence < 0.70,
+        "quantity": payload.quantity, "source": payload.source, "detected_language": payload.detected_language,
+        "stt_provider": payload.stt_provider, "stt_confidence": payload.stt_confidence,
+        "needs_review": extracted.extraction_confidence < 0.70 or (payload.stt_confidence is not None and payload.stt_confidence < 0.70),
         "extracted_payload": extracted.model_dump()}
     record = _insert_request(data)
     return ProcessTranscriptResponse(saved_request=record, extracted_product=extracted.canonical_name,
