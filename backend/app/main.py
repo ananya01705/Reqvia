@@ -117,7 +117,7 @@ def create_customer_request(payload: CreateCustomerRequest, membership: dict = D
     extracted = extract_product_preview(payload.transcript)
     data = {"store_id": membership["store_id"], "recorded_by": membership["user_id"],
         "product_id": payload.product_id, "demand_group_id": payload.demand_group_id,
-        "transcript": payload.transcript.strip(), "quantity": payload.quantity, "customer_count": payload.customer_count, "source": payload.source,
+        "transcript": payload.transcript.strip(), "quantity": payload.quantity, "customer_count": payload.customer_count if payload.customer_count is not None else extracted.customer_count, "source": payload.source,
         "detected_language": "unknown", "stt_provider": "manual",
         "needs_review": extracted.extraction_confidence < 0.70,
         "extracted_payload": extracted.model_dump()}
