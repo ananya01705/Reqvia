@@ -60,7 +60,7 @@ def list_customer_requests(store_id: str, limit: int = 50) -> list[dict]:
         get_supabase_url("customer_requests"),
         headers=get_supabase_headers(),
         params={
-            "select": "id,store_id,recorded_by,product_id,demand_group_id,transcript,original_transcript,corrected_transcript,quantity,source,detected_language,stt_provider,stt_confidence,needs_review,extracted_payload,created_at",
+            "select": "id,store_id,recorded_by,product_id,demand_group_id,transcript,original_transcript,corrected_transcript,quantity,customer_count,source,detected_language,stt_provider,stt_confidence,needs_review,extracted_payload,created_at",
             "store_id": f"eq.{store_id}",
             "order": "created_at.desc",
             "limit": str(limit),
@@ -84,7 +84,7 @@ def update_customer_request(store_id: str, request_id: str, corrected_transcript
         headers={**get_supabase_headers(), "Prefer": "return=representation"},
         params={"id": f"eq.{request_id}", "store_id": f"eq.{store_id}"},
         json={"corrected_transcript": corrected_transcript, "transcript": corrected_transcript,
-              "extracted_payload": extracted_payload, "needs_review": needs_review, "product_id": product_id},
+              "extracted_payload": extracted_payload, "needs_review": needs_review, "product_id": product_id, "customer_count": extracted_payload.get("customer_count", 1)},
         timeout=10.0,
     )
     response.raise_for_status()
