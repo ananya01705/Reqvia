@@ -1,7 +1,27 @@
 """Store-scoped customer request persistence through the backend-only Supabase key."""
 import httpx
+import re
 from app.services.supabase_client import get_supabase_headers
 from app.services.supabase_store import get_supabase_url
+
+
+def upsert_store_product(store_id: str, extracted: dict) -> str | None:
+    canonical = (extracted.get("canonical_name") or "").strip()
+    if not canonical:
+        return None
+    pack_size = extracted.get("pack_size")
+    normalized = re.sub(r"\\s+", " ", f"{canonical} {pack_size or ''}".lower()).strip()
+    response = httpx.post(
+        get_supabase_url("products"),
+        headers={**get_supabase_headers(), "Prefer": "resolution=merge-duplicates,return=representation"},
+        params={"on_conflict": "store_id,normalized_key"},
+        json={"store_id": store_id, "canonical_name": canonical, "brand": extracted.get("brand"),
+              "category": extracted.get("category"), "pack_size": pack_size, "normalized_key": normalized},
+        timeout=10.0,
+    )
+    response.raise_for_status()
+    rows = response.json()
+    return rows[0]["id"] if rows else None
 
 
 def insert_customer_request(payload: dict) -> dict:
