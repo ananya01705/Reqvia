@@ -9,9 +9,11 @@ from app.core.config import get_settings
 from app.dependencies.auth import get_verified_identity, get_verified_membership
 from app.schemas.foundation import HealthResponse, SimulateTranscriptRequest, SimulateTranscriptResponse
 from app.schemas.intelligence import AudioTranscriptionResponse, DemandIntelligenceResponse
+from app.schemas.assistant import AssistantQueryRequest, AssistantQueryResponse
 from app.schemas.onboarding import CreateStoreRequest, CreateStoreResponse
 from app.schemas.requests import CreateCustomerRequest, CustomerRequestResponse, ProcessTranscriptRequest, ProcessTranscriptResponse
 from app.services.demand_intelligence import build_demand_summary
+from app.services.demand_assistant import answer_demand_question
 from app.services.extraction import extract_product_preview
 from app.services.onboarding_store import create_store_for_user
 from app.services.request_store import insert_customer_request, list_customer_requests, update_customer_request
@@ -163,6 +165,15 @@ def correct_customer_request(request_id: str, corrected_transcript: str = Form(.
     if not record:
         raise HTTPException(status_code=404, detail="Request not found.")
     return record
+
+
+@app.post("/api/assistant/query", response_model=AssistantQueryResponse, tags=["Assistant"])
+def query_demand_assistant(payload: AssistantQueryRequest, membership: dict = Depends(get_verified_membership)):
+    try:
+        records = list_customer_requests(membership["store_id"], limit=100)
+    except httpx.HTTPError:
+        raise HTTPException(status_code=503, detail="Could not load store demand data.")
+    return answer_demand_question(payload.question, build_demand_summary(records))
 
 
 @app.post("/api/onboarding/store", response_model=CreateStoreResponse, status_code=201, tags=["Onboarding"])
