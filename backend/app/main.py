@@ -1,7 +1,7 @@
 """Reqvia API: authenticated retail demand capture and intelligence."""
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.cors import CORSMiddleware\nfrom fastapi import Request, Response\nfrom prometheus_client import Counter, Histogram, CONTENT_TYPE_LATEST, generate_latest
 
 from app.core.config import get_settings
 from app.dependencies.auth import get_verified_identity, get_verified_membership
