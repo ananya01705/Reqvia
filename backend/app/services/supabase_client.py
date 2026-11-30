@@ -45,6 +45,7 @@ def check_supabase_connection() -> bool:
                 url,
                 headers={"apikey": settings.supabase_service_role_key},
             )
+            response.raise_for_status()
             return True
     except httpx.HTTPError:
         return False
