@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 class CreateCustomerRequest(BaseModel):
     transcript: str = Field(..., min_length=2, max_length=2000)
     quantity: int = Field(default=1, ge=1, le=10000)
-    customer_count: int = Field(default=1, ge=1, le=10000)
+    customer_count: int | None = Field(default=None, ge=1, le=10000)
     product_id: str | None = None
     demand_group_id: str | None = None
     source: Literal["voice", "manual"] = "voice"
