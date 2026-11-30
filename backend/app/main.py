@@ -1,7 +1,11 @@
 """Reqvia API: authenticated retail demand capture and intelligence."""
 import httpx
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.middleware.cors import CORSMiddleware\nfrom fastapi import Request, Response\nfrom prometheus_client import Counter, Histogram, CONTENT_TYPE_LATEST, generate_latest
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Request, Response
+from prometheus_client import Counter, Histogram, CONTENT_TYPE_LATEST, generate_latest
+from fastapi import Request, Response
+from prometheus_client import Counter, Histogram, CONTENT_TYPE_LATEST, generate_latest
 
 from app.core.config import get_settings
 from app.dependencies.auth import get_verified_identity, get_verified_membership
@@ -22,6 +26,23 @@ app = FastAPI(title=settings.app_name, version=settings.app_version,
               description="Multilingual retail demand capture and explainable demand intelligence API.")
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origin_list,
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+HTTP_REQUESTS = Counter("reqvia_http_requests_total", "HTTP requests", ["method", "route", "status"])
+HTTP_LATENCY = Histogram("reqvia_http_request_duration_seconds", "HTTP request latency", ["method", "route"])
+
+@app.middleware("http")
+async def observe_http_requests(request: Request, call_next):
+    import time
+    started = time.perf_counter()
+    response = await call_next(request)
+    route = getattr(request.scope.get("route"), "path", "unmatched")
+    HTTP_REQUESTS.labels(request.method, route, str(response.status_code)).inc()
+    HTTP_LATENCY.labels(request.method, route).observe(time.perf_counter() - started)
+    return response
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.get("/api/health", response_model=HealthResponse, tags=["System"])
