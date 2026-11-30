@@ -138,3 +138,8 @@ WISPRFLOW_ACCESS_TOKEN=
 The optional bearer-token setting is for a credential explicitly issued for this backend integration, if supported by the provider. Do not reuse ChatGPT connector credentials or copy browser session tokens. OAuth login and token storage are not implemented in this scaffold.
 
 Call GET /api/integrations/wisprflow while authenticated to view metadata discovery results and status.
+
+
+## Experimental Wispr Flow OAuth PKCE scaffold
+
+This branch adds start/callback/status/disconnect endpoints and PKCE/state handling. Configure `WISPRFLOW_OAUTH_CLIENT_METADATA_URL` and `WISPRFLOW_OAUTH_REDIRECT_URI` with a provider-supported public client metadata document and exact callback URL before testing. Pending state and tokens are stored in process memory only: tokens are lost on restart; do not deploy multi-worker or treat this as production-ready. Client metadata and provider compatibility remain to be verified. It does not forward transcripts or invoke MCP tools.
