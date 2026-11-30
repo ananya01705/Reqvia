@@ -22,6 +22,12 @@ class CustomerRequestResponse(BaseModel):
     quantity: int
     source: str
     created_at: str
+    corrected_transcript: str | None = None
+    detected_language: str = "unknown"
+    stt_provider: str = "manual"
+    stt_confidence: float | None = None
+    needs_review: bool = False
+    extracted_payload: dict = Field(default_factory=dict)
 
 
 class ProcessTranscriptRequest(BaseModel):
