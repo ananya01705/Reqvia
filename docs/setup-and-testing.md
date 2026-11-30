@@ -123,3 +123,20 @@ Reqvia/
 - [ ] **Auth & Store Isolation (Later Phase):** Store A JWT cannot read/write Store B rows (verified via RLS test).
 - [ ] **Speech Provider Evaluation (Later Phase):** Run 15–30 sample clips across Whisper, AI4Bharat, and Bhashini.
 - [ ] **Error Handling:** Frontend handles backend-offline and low-confidence transcript states gracefully.
+
+## Wispr Flow MCP diagnostic
+Reqvia adds an authenticated diagnostic endpoint that attempts MCP initialization and lists tools.
+This provides meeting-notes/transcript access only, not access to Wispr Flow dictations.
+
+In backend/.env set:
+```env
+WISPRFLOW_ENABLED=true
+WISPRFLOW_MCP_URL=https://api.wisprflow.ai/connect/mcp
+WISPRFLOW_ACCESS_TOKEN=
+```
+The current scaffold supports an optional bearer token, not OAuth. Do not reuse ChatGPT connector
+credentials or browser tokens. If the service requires OAuth/client authorization, this diagnostic
+cannot complete until an appropriate backend authorization flow is configured.
+
+After backend startup, call GET /api/integrations/wisprflow while authenticated. It reports
+connection status and tool names; it does not execute tools or forward customer transcripts.

@@ -24,6 +24,7 @@ from app.schemas.requests import (
 )
 from app.services.request_store import insert_customer_request, list_customer_requests
 import httpx
+from app.services.wisprflow_mcp import discover_wisprflow_tools
 
 settings = get_settings()
 
@@ -272,3 +273,9 @@ def onboard_store(
         role="owner",
     )
 
+
+
+@app.get("/api/integrations/wisprflow", tags=["Integrations"])
+def wisprflow_mcp_status(membership: dict = Depends(get_verified_membership)):
+    """Authenticated diagnostic: initialize MCP and discover tools."""
+    return discover_wisprflow_tools()
