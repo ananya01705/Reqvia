@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Activity, BarChart3, Database, Mic, RefreshCw, Save, Store, Square, TrendingUp, AlertCircle } from "lucide-react";
+import { BarChart3, Mic, RefreshCw, Save, Store, Square, TrendingUp, AlertCircle } from "lucide-react";
 import { AuthGate } from "./components/AuthGate";
 import { ReadinessPanel } from "./components/ReadinessPanel";
 import { SchemaExplorer } from "./components/SchemaExplorer";
@@ -49,7 +49,7 @@ function Workspace(){
  }
  async function startRecording(){
   setError("");setNote("");
-  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){setError("Audio recording is unavailable in this browser. You can type the request instead.");return;}
+  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder === "undefined"){setError("Audio recording is unavailable in this browser. You can type the request instead.");return;}
   try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);mediaRef.current=recorder;chunksRef.current=[];
    recorder.ondataavailable=e=>{if(e.data.size)chunksRef.current.push(e.data);};
    recorder.onerror=()=>{setError("Recording failed. Please try again or enter text manually.");setRecording(false);stream.getTracks().forEach(t=>t.stop());};
