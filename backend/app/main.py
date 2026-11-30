@@ -16,7 +16,7 @@ from app.services.demand_intelligence import build_demand_summary
 from app.services.demand_assistant import answer_demand_question
 from app.services.extraction import extract_product_preview
 from app.services.onboarding_store import create_store_for_user
-from app.services.request_store import insert_customer_request, list_customer_requests, update_customer_request
+from app.services.request_store import insert_customer_request, list_customer_requests, update_customer_request, upsert_store_product
 from app.services.speech_audio import transcribe_audio
 from app.services.speech_base import get_provider_registry
 from app.services.supabase_client import check_supabase_connection
@@ -193,6 +193,8 @@ def onboard_store(payload: CreateStoreRequest, identity: dict = Depends(get_veri
 
 def _insert_request(data: dict):
     try:
+        if not data.get("product_id") and data.get("extracted_payload"):
+            data["product_id"] = upsert_store_product(data["store_id"], data["extracted_payload"])
         return insert_customer_request(data)
     except httpx.HTTPStatusError as exc:
         raise HTTPException(status_code=422 if exc.response.status_code in (400, 404, 409) else 502,
