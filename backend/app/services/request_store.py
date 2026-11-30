@@ -51,6 +51,7 @@ def insert_customer_request(payload: dict) -> dict:
     record = records[0]
     record.setdefault("transcript", record.get("corrected_transcript") or record.get("original_transcript", ""))
     record.setdefault("quantity", 1)
+    record.setdefault("customer_count", 1)
     record.setdefault("source", "manual")
     return record
 
@@ -72,6 +73,7 @@ def list_customer_requests(store_id: str, limit: int = 50) -> list[dict]:
     for record in records:
         record.setdefault("transcript", record.get("corrected_transcript") or record.get("original_transcript", ""))
         record.setdefault("quantity", 1)
+        record.setdefault("customer_count", 1)
         record.setdefault("source", "manual")
         record.setdefault("extracted_payload", {})
     return records
