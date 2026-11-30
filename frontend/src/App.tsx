@@ -6,7 +6,7 @@ import { SchemaExplorer } from "./components/SchemaExplorer";
 import { supabase } from "./lib/supabase";
 import type { HealthResponse } from "./types/reqvia";
 
-const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
+const API = import.meta.env.VITE_API_BASE_URL || "";
 type RequestRow = { id:string; transcript:string; quantity:number; source:string; created_at:string; needs_review?:boolean; extracted_payload?:{canonical_name?:string}; corrected_transcript?:string };
 type Insight = { id:string; product_name:string; category:string; request_count:number; quantity_total:number; recent_7d:number; previous_7d:number; trend:"rising"|"steady"|"declining"; unmet_demand_score:number; urgency:"high"|"medium"|"low"; needs_review_count:number; recommendation:string };
 type Demand = { source:"live_store_requests"|"no_data"; store_name:string; total_requests:number; unique_products:number; groups:Insight[]; message:string };
