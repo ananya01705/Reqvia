@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     bhashini_api_key: str = ""
     ai4bharat_endpoint: str = ""
 
+    # Wispr Flow MCP: server URL is public configuration; token is backend-only.
+    wisprflow_mcp_url: str = "https://api.wisprflow.ai/connect/mcp"
+    wisprflow_access_token: str = ""
+    wisprflow_enabled: bool = False
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     @property
