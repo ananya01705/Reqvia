@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     wisprflow_mcp_url: str="https://api.wisprflow.ai/connect/mcp"
     wisprflow_access_token: str=""
     wisprflow_enabled: bool=False
+    wisprflow_oauth_client_metadata_url: str=""
+    wisprflow_oauth_redirect_uri: str=""
+    wisprflow_oauth_authorization_endpoint: str="https://mcp-auth.wisprflow.com/oauth2/authorize"
+    wisprflow_oauth_token_endpoint: str="https://mcp-auth.wisprflow.com/oauth2/token"
+    wisprflow_oauth_scopes: str="openid offline_access"
     model_config=SettingsConfigDict(env_file=".env",env_file_encoding="utf-8",extra="ignore")
     @property
     def cors_origin_list(self)->list[str]:
