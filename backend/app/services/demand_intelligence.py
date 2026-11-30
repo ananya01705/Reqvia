@@ -36,7 +36,8 @@ def build_demand_summary(records: list[dict], store_name: str = "Your store") ->
             "sample_phrases": [], "brand": extracted.get("brand"),
         })
         group["request_count"] += 1
-        group["customer_count_total"] += int(row.get("customer_count") or 1)\n        group["quantity_total"] += int(row.get("quantity") or 1)
+        group["customer_count_total"] += int(row.get("customer_count") or 1)
+        group["quantity_total"] += int(row.get("quantity") or 1)
         group["last_requested_at"] = max(group["last_requested_at"], stamp)
         if stamp >= now - timedelta(days=7):
             group["recent_count"] += 1
