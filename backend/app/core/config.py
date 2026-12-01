@@ -1,26 +1,21 @@
-"""Application configuration."""
-
+"""Typed environment configuration for Reqvia."""
 from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Typed environment configuration for Reqvia backend."""
-
     app_name: str = "Reqvia API"
     app_env: str = "local"
-    app_version: str = "0.1.0"
+    app_version: str = "0.2.0"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
-    speech_provider: str = "mock"
-
+    speech_provider: str = "browser"
     supabase_url: str = ""
     supabase_service_role_key: str = ""
+    supabase_anon_key: str = ""
     database_url: str = ""
-
-    openai_api_key: str = ""
-    bhashini_api_key: str = ""
-    ai4bharat_endpoint: str = ""
-
+    sarvam_api_key: str = ""
+    groq_api_key: str = ""
+    groq_stt_model: str = "whisper-large-v3-turbo"
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     @property
