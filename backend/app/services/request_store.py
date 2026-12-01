@@ -91,4 +91,12 @@ def update_customer_request(store_id: str, request_id: str, corrected_transcript
     )
     response.raise_for_status()
     records = response.json()
-    return records[0] if records else None
+    if not records:
+        return None
+    record = records[0]
+    record.setdefault("transcript", record.get("corrected_transcript") or record.get("original_transcript", ""))
+    record.setdefault("quantity", 1)
+    record.setdefault("customer_count", 1)
+    record.setdefault("source", "manual")
+    record.setdefault("extracted_payload", {})
+    return record

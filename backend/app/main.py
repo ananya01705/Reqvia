@@ -138,16 +138,19 @@ def list_store_customer_requests(limit: int = 50, membership: dict = Depends(get
 def process_transcript_into_request(payload: ProcessTranscriptRequest, membership: dict = Depends(get_verified_membership)):
     transcript = payload.transcript.strip()
     extracted = extract_product_preview(transcript)
+    needs_review = extracted.extraction_confidence < 0.70 or (
+        payload.stt_confidence is not None and payload.stt_confidence < 0.70
+    )
     data = {"store_id": membership["store_id"], "recorded_by": membership["user_id"],
         "product_id": None, "demand_group_id": None, "transcript": transcript,
         "quantity": payload.quantity, "customer_count": payload.customer_count if payload.customer_count is not None else extracted.customer_count, "source": payload.source, "detected_language": payload.detected_language,
         "stt_provider": payload.stt_provider, "stt_confidence": payload.stt_confidence,
-        "needs_review": extracted.extraction_confidence < 0.70 or (payload.stt_confidence is not None and payload.stt_confidence < 0.70),
+        "needs_review": needs_review,
         "extracted_payload": extracted.model_dump()}
     record = _insert_request(data)
     return ProcessTranscriptResponse(saved_request=record, extracted_product=extracted.canonical_name,
         category=extracted.category, extraction_confidence=extracted.extraction_confidence,
-        needs_review=extracted.extraction_confidence < 0.70)
+        needs_review=needs_review)
 
 
 @app.patch("/api/requests/{request_id}/correct", response_model=CustomerRequestResponse, tags=["Demand"])
