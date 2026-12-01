@@ -1,61 +1,77 @@
 # Reqvia
 
 <p align="center">
-  <strong>Turn everyday customer requests into clearer stocking decisions.</strong><br/>
-  A multilingual, voice-first demand intelligence platform for kirana and neighbourhood grocery stores.
+  <img src="https://img.shields.io/badge/RETAIL-INTELLIGENCE-0F766E?style=for-the-badge" alt="Retail intelligence" />
+  <img src="https://img.shields.io/badge/VOICE-FIRST-2563EB?style=for-the-badge" alt="Voice first" />
+  <img src="https://img.shields.io/badge/STATUS-ACTIVE%20PROTOTYPE-D97706?style=for-the-badge" alt="Active prototype" />
 </p>
 
 <p align="center">
-  <em>Listen to customers. Capture what they ask for. Spot repeated demand. Make better-informed stock decisions.</em>
+  <strong>Every customer request is a signal. Reqvia helps neighbourhood retailers capture it.</strong>
+  <br />
+  A multilingual, voice-first demand intelligence platform for kirana and grocery stores.
+</p>
+
+<p align="center">
+  <a href="#why-reqvia">Why Reqvia</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="#validation">Validation</a>
 </p>
 
 ---
 
 ## The problem
 
-Small neighbourhood retailers hear valuable demand signals every day: a customer asks for a product that is unavailable, requests a particular brand, or comes back looking for the same item. Those signals are usually scattered across conversations and memory.
+A customer walks into a neighbourhood store and asks for an item that is unavailable. Another customer asks for the same item later that day. These conversations contain useful demand signals, but they are easy to lose when they live only in memory, notebooks, or scattered messages.
 
-Without a simple way to record and review them, retailers can miss recurring demand and have little evidence to guide replenishment decisions.
+Most basic inventory records show what a store sold. They do not necessarily capture what customers wanted but could not buy.
 
-## The solution
+## The idea
 
-**Reqvia turns customer requests into a store-specific demand picture.**
+**Reqvia turns those missed requests into a store-specific view of unmet demand.**
 
-A retailer or staff member can record a request by voice or text, review the transcript, and save it to the store. Reqvia extracts a product label, groups similar requests, compares recent activity with the previous week, and surfaces transparent demand-priority signals.
+Retailers or staff can record a request using voice or text, review the transcript, and save it to their store. Reqvia groups similar product requests, compares recent activity with the preceding week, and surfaces transparent demand-priority signals.
 
-The goal is not to replace a retailer's judgement with a black-box forecast. It is to make customer demand easier to see and act on.
+The aim is decision support—not an automated ordering system. Retailers remain in control, and every insight should be traceable to recorded requests.
 
-## What makes Reqvia different
+## Why Reqvia
 
-- **Built around unmet demand:** captures what customers ask for, not just what a store has already sold.
-- **Voice-first, with a manual fallback:** supports speech-provider adapters while keeping typed entry available.
-- **Human review stays in the loop:** uncertain transcripts and product extraction can be flagged for correction before decisions are made.
-- **Store-specific by design:** authenticated requests and database policies scope records to the retailer's store.
-- **Explainable signals:** demand counts, 7-day comparisons, review flags, and a readable priority heuristic make it easier to understand why an item is surfaced.
-- **Grounded assistant:** answers demand questions from the authenticated store's saved request history rather than inventing market statistics.
+| Capability | What it contributes |
+|---|---|
+| **Unmet-demand capture** | Records what customers ask for, including products that are not currently available |
+| **Voice + manual entry** | Supports speech-provider adapters while keeping typed entry available as a fallback |
+| **Human-in-the-loop review** | Flags uncertain transcripts and lets staff correct them before relying on extracted details |
+| **Store-scoped records** | Authenticated identity and store membership are used to scope customer request data |
+| **Explainable demand signals** | Shows request counts, recent-vs-previous 7-day activity, review flags, and a readable priority heuristic |
+| **Evidence-grounded assistant** | Answers supported questions using the authenticated store's saved demand history |
+| **Operational visibility** | Exposes API request and latency metrics for Prometheus and a provisioned Grafana dashboard |
 
-## Product workflow
+## How it works
 
-1. **Capture** — record a customer's request through audio transcription or manual text entry.
-2. **Review** — inspect and correct the transcript when needed.
-3. **Extract** — identify a canonical product name, brand, pack size, and category where supported by the current alias-based extractor.
-4. **Save securely** — associate the request with the authenticated user's store.
-5. **Understand demand** — group similar requests and compare the latest 7 days with the preceding 7 days.
-6. **Ask a question** — query the store's demand summary and inspect the evidence returned by the assistant.
+1. **Capture** — record a customer request through supported browser speech, server-side transcription, or manual text.
+2. **Review** — inspect the transcript and correct it if speech recognition or extraction is uncertain.
+3. **Extract** — identify a product label and supported attributes using the current deterministic alias-based extractor.
+4. **Save** — persist the request against the authenticated user's store.
+5. **Understand** — group normalized product requests and compare the latest 7 days with the preceding 7 days.
+6. **Ask** — query the demand summary and inspect the evidence behind the answer.
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    A[Customer request] --> B[Voice transcription or manual entry]
-    B --> C[Transcript review and correction]
-    C --> D[Product extraction and normalization]
-    D --> E[Authenticated FastAPI service]
-    E --> F[(Supabase PostgreSQL)]
-    F --> G[Store-scoped demand aggregation]
-    G --> H[Demand dashboard and evidence]
-    G --> I[Grounded demand assistant]
-    E --> J[Prometheus metrics]
+    A[Customer request] --> B[Voice or manual entry]
+    B --> C[Speech transcription]
+    C --> D[Transcript review and correction]
+    D --> E[Product extraction and normalization]
+    E --> F[Authenticated FastAPI API]
+    F --> G[(Supabase / PostgreSQL)]
+    G --> H[Store-scoped demand aggregation]
+    H --> I[Demand dashboard]
+    H --> J[Evidence-grounded assistant]
+    F --> K[Prometheus metrics]
+    K --> L[Grafana dashboard]
 ```
 
 ### Technology
@@ -64,54 +80,84 @@ flowchart TD
 |---|---|
 | Frontend | React, TypeScript, Vite, Tailwind CSS, Recharts |
 | API | Python 3.11+, FastAPI, Pydantic |
-| Authentication & data | Supabase Auth, PostgreSQL REST, Row Level Security |
-| Speech adapters | Browser speech recognition, Sarvam Saaras, Groq Whisper (API-key dependent) |
-| Observability | Prometheus-compatible `/metrics` endpoint |
-| Testing | Pytest |
+| Authentication & persistence | Supabase Auth, PostgreSQL, Row Level Security |
+| Speech adapters | Browser speech recognition, Sarvam Saaras, Groq Whisper |
+| Observability | Prometheus, Grafana |
+| Containers | Docker, Docker Compose |
+| Quality | Pytest, TypeScript, Vite production build, GitHub Actions CI |
 
 ## Current capabilities
 
-| Capability | Implementation |
-|---|---|
-| Customer request capture | Voice transcription endpoint and manual text entry |
-| Transcript review | Review flags and correction endpoint |
-| Product extraction | Deterministic alias-based extraction for common grocery products and brands |
-| Store isolation | Verified identity/membership checks and store-scoped database access |
-| Demand intelligence | Actual saved requests, product grouping, 7-day comparison, priority score |
-| Demand assistant | Deterministic answers grounded in the store's demand summary |
-| Monitoring | HTTP request count and latency metrics |
+- Authenticated store onboarding and store-scoped customer request operations.
+- Voice transcription endpoint with provider selection and a manual-entry fallback.
+- Transcript correction and review-state handling.
+- Deterministic product extraction for supported grocery names and aliases.
+- Demand grouping from saved request history, with request/customer/quantity totals.
+- Recent 7-day vs preceding 7-day comparisons and a transparent heuristic priority score.
+- A deterministic assistant that answers supported questions from the store's demand summary.
+- Health and speech-provider status endpoints.
+- Prometheus HTTP request and latency metrics, with an optional Grafana dashboard.
 
-## Demo walkthrough
-
-For a clear product demo:
-
-1. Sign in and complete store onboarding.
-2. Capture a few realistic customer requests using voice or manual entry.
-3. Review and correct any uncertain transcript.
-4. Open demand intelligence to see repeated product requests and recent-vs-previous 7-day activity.
-5. Ask the assistant which products are rising, recently requested, or need transcript review.
-6. Show that a new account with no saved requests starts with an honest empty state—not fabricated dashboard numbers.
-
-**Demo integrity:** demand analytics are calculated from saved request records. A fresh database will not show meaningful demand until requests have been captured.
-
-## Run locally
+## Get started
 
 ### Prerequisites
 
-- Python 3.11+
-- Node.js and npm
+- Git
+- Docker Desktop with Docker Compose **or** Python 3.11+ and Node.js 20+
 - A Supabase project for authenticated persistence
 
-### 1. Configure Supabase
+### Option A — Docker Compose
 
-In the Supabase SQL Editor, run these scripts in order:
+From the repository root:
+
+```bash
+# Create local environment files from the templates
+# Windows PowerShell:
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env.local
+
+# macOS / Linux:
+# cp backend/.env.example backend/.env
+# cp frontend/.env.example frontend/.env.local
+
+# Start the application
+docker compose up --build
+```
+
+Add your Supabase project URL and the appropriate keys to the local environment files before signing in. Keep the Supabase service-role key on the backend only; never put it in a `VITE_*` variable or browser code.
+
+Open:
+
+- Frontend: http://localhost:5173
+- API health: http://localhost:8000/api/health
+- Interactive API docs: http://localhost:8000/docs
+
+### Optional — Prometheus and Grafana
+
+Start the observability profile from the repository root:
+
+```bash
+docker compose --profile observability up --build
+```
+
+- Prometheus: http://localhost:9090
+- Grafana: http://localhost:3000
+
+For local development only, the Compose file has a fallback Grafana credential. Set `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` in your shell or a root-level, untracked `.env` file before starting the observability profile. Do not expose this local Grafana setup publicly or reuse its fallback password.
+
+### Option B — Run without Docker
+
+**1. Configure Supabase**
+
+In the Supabase SQL Editor, apply the repository schema and migrations in the documented order:
 
 1. `docs/schema.sql`
 2. `docs/migrations/002_reqvia_intelligence.sql`
+3. Any subsequent migration required by the current setup guide.
 
-The schema defines stores, user profiles, products, demand groups, customer requests, and Row Level Security policies. The migration aligns the request-storage contract and adds the store-onboarding function.
+See [Setup and testing](docs/setup-and-testing.md) for the current database setup instructions.
 
-### 2. Start the backend
+**2. Start the backend**
 
 From the repository root:
 
@@ -119,62 +165,41 @@ From the repository root:
 cd backend
 python -m venv .venv
 
-# macOS / Linux
-source .venv/bin/activate
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
 
-# Windows PowerShell (use this instead of the command above)
-# .\.venv\Scripts\Activate.ps1
+# macOS / Linux (use this instead)
+# source .venv/bin/activate
 
 pip install -r requirements.txt
-cp .env.example .env
 ```
 
-Set the Supabase values in `backend/.env`:
-
-```env
-SUPABASE_URL=your_supabase_project_url
-SUPABASE_ANON_KEY=your_supabase_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
-```
-
-Then start the API:
+Create `.env` from `.env.example`, fill in the required Supabase settings, then run:
 
 ```bash
 uvicorn app.main:app --reload --port 8000
 ```
 
-The service exposes interactive API documentation at `/docs` when running locally.
+**3. Start the frontend**
 
-### 3. Start the frontend
-
-In a second terminal, from the repository root:
+In a second terminal:
 
 ```bash
 cd frontend
 npm install
 ```
 
-Create `frontend/.env` with:
-
-```env
-VITE_API_BASE_URL=http://localhost:8000
-VITE_SUPABASE_URL=your_supabase_project_url
-VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
-
-Start the development server:
+Create `.env.local` from `.env.example`, configure the Supabase public URL/key and API base URL, then run:
 
 ```bash
 npm run dev
 ```
 
-Keep the Supabase service-role key on the backend only. Never place it in a `VITE_*` variable or expose it to browser code.
+Keep private backend credentials out of frontend environment variables. Never commit real `.env` files or API keys.
 
-## Optional speech providers
+## Speech providers
 
-Manual entry remains available without third-party speech credentials.
-
-Configure one or both provider keys in `backend/.env` if you want to test server-side transcription:
+Manual text entry remains available without third-party speech credentials. Optional server-side providers can be configured in `backend/.env`:
 
 ```env
 SARVAM_API_KEY=your_sarvam_api_key
@@ -183,9 +208,11 @@ GROQ_API_KEY=your_groq_api_key
 GROQ_STT_MODEL=whisper-large-v3-turbo
 ```
 
-Provider access, quotas, pricing, language support, and transcription quality depend on the provider account and model. Benchmark providers on the same representative audio samples before selecting one for a live demo. Do not interpret the adapter's confidence value as a calibrated probability of transcript correctness.
+Provider availability, language support, quotas, pricing, and transcription quality depend on the provider account and model. Benchmark providers on representative retail audio before selecting a default. The application's confidence value is a review signal; it is not a calibrated probability that a transcript is correct.
 
-## API surface
+See [Speech provider setup](docs/speech-provider-setup.md) and the [speech evaluation plan](docs/speech-evaluation-plan.md).
+
+## API overview
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -201,43 +228,68 @@ Provider access, quotas, pricing, language support, and transcription quality de
 | `GET` | `/api/demand/intelligence` | Retrieve demand intelligence |
 | `POST` | `/api/assistant/query` | Ask a question about store demand |
 | `POST` | `/api/onboarding/store` | Create a store for the authenticated user |
-| `GET` | `/metrics` | Prometheus exposition metrics |
+| `GET` | `/metrics` | Prometheus metrics |
 
-Authenticated endpoints require a valid user identity and store membership.
+Authenticated request and demand endpoints require a verified user identity and store membership.
 
-## Tests
+## Validation
 
-From the repository root:
+Run the backend tests:
 
 ```bash
 cd backend
-pytest -q
+python -m pytest -v
 ```
 
-## Honest scope and next steps
+Build the frontend:
 
-Reqvia is an active prototype. The current implementation deliberately favours transparent, testable behaviour over unsupported claims.
+```bash
+cd frontend
+npm install
+npm run build
+```
+
+Validate the Docker configuration and start the full stack:
+
+```bash
+docker compose --profile observability config --quiet
+docker compose --profile observability up --build -d
+```
+
+The repository includes a GitHub Actions workflow for backend tests and frontend production builds on pushes and pull requests.
+
+## Honest scope and limitations
+
+Reqvia is an active prototype. Its current implementation favours transparent, testable behaviour over unsupported claims.
 
 - Product extraction currently uses deterministic aliases and rules; it is not an embedding-based or large-language-model product-matching system.
-- Demand grouping is based on normalized product text and aliases; ambiguous product variants may need human correction.
-- The priority score is a heuristic derived from recorded request counts and recent activity. It is not a trained demand forecast, an inventory optimizer, or a guarantee that an item should be ordered.
-- The assistant is deterministic and rule-based. Its answers are grounded in the store's saved demand summary; it is not a general-purpose LLM agent.
+- Demand grouping is based on normalized product text and aliases. Ambiguous variants may require human correction.
+- The priority score is a heuristic derived from recorded request counts and recent activity. It is not a trained demand forecast, inventory optimizer, or guarantee that an item should be ordered.
+- The assistant is deterministic and rule-based. It answers supported questions from the store's saved demand summary; it is not a general-purpose LLM agent.
 - Speech confidence is a review signal, not a calibrated measure of correctness.
 - Reliable trend comparisons require enough correctly timestamped request history.
-- Production deployment, provider benchmarking, and real-store evaluation must be completed and verified before being claimed.
+- Production security review, hosted deployment validation, provider benchmarking, and evaluation with real retailers remain necessary before production-readiness claims.
 
-### Planned validation
+## Next validation milestones
 
-- Evaluate transcription quality on representative English, Hindi, Kannada, and code-mixed retail audio.
+- Benchmark transcription quality on representative English, Hindi, Kannada, and code-mixed retail audio.
 - Measure product extraction accuracy against a labelled set of real customer requests.
-- Test store isolation with multiple authenticated test accounts.
+- Test store isolation with multiple authenticated accounts and verify database Row Level Security policies.
 - Compare demand signals with retailer feedback and actual replenishment outcomes.
-- Validate the full hosted deployment and monitor API reliability under realistic usage.
+- Validate hosted deployment, secret management, access controls, and monitoring under realistic usage.
+
+## Repository guide
+
+- `backend/` — FastAPI application, service layer, migrations, and tests
+- `frontend/` — React + TypeScript application
+- `docs/` — architecture, setup, database schema, deployment, and evaluation notes
+- `monitoring/` — Prometheus configuration and provisioned Grafana dashboard
+- `docker-compose.yml` — local application and optional observability stack
 
 ---
 
-## Project status
-
-Reqvia is being developed as a practical retail decision-support tool: small enough for neighbourhood stores to use, transparent enough for retailers to question, and structured to improve as real request data is collected.
-
-**Built with a simple principle: every customer request is a signal worth capturing.**
+<p align="center">
+  <strong>Reqvia — listen to demand that would otherwise go unnoticed.</strong>
+  <br />
+  Built for clearer conversations between neighbourhood retailers and the customers they serve.
+</p>
